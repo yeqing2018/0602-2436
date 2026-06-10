@@ -23,14 +23,16 @@ export class MissionSystem {
         const speed = Math.sqrt(
           state.velocity.x ** 2 + state.velocity.y ** 2 + state.velocity.z ** 2
         )
-        return speed > 30
+        const altitudeFeet = state.position.y * 3.28084
+        return speed > 5 && speed < 80 && altitudeFeet < 50
       },
     },
     {
       id: 'liftoff',
       name: '离地',
       phase: 'takeoff',
-      condition: (state: FlightState) => {
+      condition: (state: FlightState, _prev?: FlightState, passedIds?: string[]) => {
+        if (!passedIds?.includes('runway_entry')) return false
         return state.position.y > 50 / 3.28084
       },
     },
@@ -38,7 +40,8 @@ export class MissionSystem {
       id: 'climb_1000',
       name: '爬升至1000英尺',
       phase: 'climb',
-      condition: (state: FlightState) => {
+      condition: (state: FlightState, _prev?: FlightState, passedIds?: string[]) => {
+        if (!passedIds?.includes('liftoff')) return false
         return state.position.y > 1000 / 3.28084
       },
     },
@@ -46,7 +49,8 @@ export class MissionSystem {
       id: 'cruise_altitude',
       name: '到达巡航高度',
       phase: 'cruise',
-      condition: (state: FlightState) => {
+      condition: (state: FlightState, _prev?: FlightState, passedIds?: string[]) => {
+        if (!passedIds?.includes('climb_1000')) return false
         const altitudeFeet = state.position.y * 3.28084
         return altitudeFeet > 9500 && altitudeFeet < 10500
       },
@@ -55,8 +59,8 @@ export class MissionSystem {
       id: 'descent_start',
       name: '开始下降',
       phase: 'descent',
-      condition: (state: FlightState, prevState?: FlightState) => {
-        if (!prevState) return false
+      condition: (state: FlightState, prevState?: FlightState, passedIds?: string[]) => {
+        if (!prevState || !passedIds?.includes('cruise_altitude')) return false
         const prevAltitudeFeet = prevState.position.y * 3.28084
         const currentAltitudeFeet = state.position.y * 3.28084
         return prevAltitudeFeet >= 8000 && currentAltitudeFeet < 8000
@@ -66,7 +70,7 @@ export class MissionSystem {
       id: 'approach_altitude',
       name: '进近高度',
       phase: 'approach',
-      condition: (state: FlightState, prevState?: FlightState, passedIds?: string[]) => {
+      condition: (state: FlightState, _prev?: FlightState, passedIds?: string[]) => {
         if (!passedIds?.includes('descent_start')) return false
         const altitudeFeet = state.position.y * 3.28084
         return altitudeFeet < 1500 && state.gear
@@ -107,6 +111,6 @@ export class MissionSystem {
     const passedCount = passedIds.filter((id) =>
       MissionSystem.checkpoints.some((cp) => cp.id === id)
     ).length
-    return (passedCount / MissionSystem.checkpoints.length) * 100
+    return Math.round((passedCount / MissionSystem.checkpoints.length) * 100)
   }
 }

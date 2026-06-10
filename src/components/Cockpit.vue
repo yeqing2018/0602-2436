@@ -37,7 +37,7 @@ let flightHistory: FlightState[] = []
 let touchdownOccurred = false
 
 const physicsState = ref<FlightState>({
-  position: { x: 0, y: 5, z: 0 },
+  position: { x: 0, y: 2, z: 0 },
   velocity: { x: 0, y: 0, z: 0 },
   pitch: 0,
   roll: 0,
@@ -208,7 +208,7 @@ function gameLoop(currentTime: number) {
     if (instructionText) {
       atcStore.addInstruction({
         text: instructionText,
-        type: newPhase,
+        type: ATCSystem.getInstructionTypeForPhase(newPhase),
       })
     }
 
@@ -251,7 +251,7 @@ function handleRestart() {
   missionStore.resetMission()
 
   physicsState.value = {
-    position: { x: 0, y: 5, z: 0 },
+    position: { x: 0, y: 2, z: 0 },
     velocity: { x: 0, y: 0, z: 0 },
     pitch: 0,
     roll: 0,
@@ -273,7 +273,7 @@ function handleRestart() {
   if (firstInstruction) {
     atcStore.addInstruction({
       text: firstInstruction,
-      type: 'parked',
+      type: ATCSystem.getInstructionTypeForPhase('parked'),
     })
   }
 
@@ -300,7 +300,7 @@ onMounted(() => {
   if (firstInstruction) {
     atcStore.addInstruction({
       text: firstInstruction,
-      type: 'parked',
+      type: ATCSystem.getInstructionTypeForPhase('parked'),
     })
   }
 

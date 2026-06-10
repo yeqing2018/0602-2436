@@ -35,7 +35,7 @@ export const useMissionStore = defineStore('mission', {
       }
     },
     updateProgress(progress: number) {
-      this.missionProgress = Math.max(0, Math.min(100, progress))
+      this.missionProgress = Math.max(0, Math.min(100, Math.round(progress)))
     },
     addDeduction(deduction: Deduction) {
       this.score.deductions.push(deduction)

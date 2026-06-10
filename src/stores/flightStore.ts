@@ -46,7 +46,7 @@ export const useFlightStore = defineStore('flight', {
   state: () => ({
     position: {
       x: 0,
-      y: 5,
+      y: 2,
       z: 0,
     } as Position,
     pitch: 0,
@@ -93,7 +93,7 @@ export const useFlightStore = defineStore('flight', {
       this.phase = phase
     },
     resetFlight() {
-      this.position = { x: 0, y: 5, z: 0 }
+      this.position = { x: 0, y: 2, z: 0 }
       this.pitch = 0
       this.roll = 0
       this.yaw = 0

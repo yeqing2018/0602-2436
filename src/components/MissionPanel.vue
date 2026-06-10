@@ -10,13 +10,13 @@
       <div class="progress-section mb-4">
         <div class="flex justify-between items-center mb-2">
           <span class="text-[#00ff4188] text-xs tracking-wider uppercase">完成度</span>
-          <span class="text-[#00ff41] font-mono text-lg font-bold">{{ progress }}%</span>
+          <span class="text-[#00ff41] font-mono text-lg font-bold">{{ Math.round(progress) }}%</span>
         </div>
         <div class="relative h-3 bg-[#0d1f35] rounded-full overflow-hidden border border-[#00ff4144]">
           <div
             class="absolute left-0 top-0 h-full bg-gradient-to-r from-[#00ff41] to-[#00ff88] rounded-full transition-all duration-500"
             :style="{
-              width: `${progress}%`,
+              width: `${Math.round(progress)}%`,
               boxShadow: '0 0 10px rgba(0, 255, 65, 0.6), 0 0 20px rgba(0, 255, 65, 0.3)'
             }"
           />

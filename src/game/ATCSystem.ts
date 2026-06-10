@@ -1,4 +1,5 @@
 import type { FlightPhase } from '../stores/flightStore'
+import type { InstructionType } from '../stores/atcStore'
 
 export { FlightPhase }
 
@@ -33,6 +34,21 @@ export class ATCSystem {
 
   static getInstructionForPhase(phase: FlightPhase): string {
     return ATCSystem.INSTRUCTIONS[phase] || ''
+  }
+
+  static getInstructionTypeForPhase(phase: FlightPhase): InstructionType {
+    const mapping: Record<FlightPhase, InstructionType> = {
+      parked: 'info',
+      taxi: 'taxi',
+      takeoff: 'takeoff',
+      climb: 'climb',
+      cruise: 'cruise',
+      descent: 'descent',
+      approach: 'approach',
+      landing: 'landing',
+      complete: 'info',
+    }
+    return mapping[phase] || 'info'
   }
 
   static checkCompliance(

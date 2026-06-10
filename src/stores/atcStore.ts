@@ -8,12 +8,10 @@ export type InstructionType =
   | 'takeoff'
   | 'landing'
   | 'info'
-  | 'parked'
   | 'climb'
   | 'cruise'
   | 'descent'
   | 'approach'
-  | 'complete'
 
 export interface InstructionTarget {
   altitude?: number
