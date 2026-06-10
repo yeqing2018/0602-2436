@@ -45,15 +45,15 @@
           <span class="text-[#00ff41] text-xs tracking-wider block mb-2">FLAPS</span>
           <div class="flex gap-1">
             <button
-              v-for="level in 4"
+              v-for="level in flapLevels"
               :key="level"
-              @click="emit('update:flaps', level - 1)"
+              @click="emit('update:flaps', level)"
               class="w-12 h-10 text-sm font-mono rounded transition-all duration-150 border"
-              :class="flaps === level - 1
+              :class="flaps === level
                 ? 'bg-[#00ff41] text-[#0a1628] border-[#00ff41] shadow-[0_0_10px_rgba(0,255,65,0.5)]'
                 : 'bg-[#0d1f35] text-[#00ff41] border-[#00ff4144] hover:border-[#00ff41] hover:bg-[#0d1f35]'"
             >
-              {{ level - 1 }}
+              {{ getFlapLabel(level) }}
             </button>
           </div>
         </div>
@@ -94,12 +94,34 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue'
+
+const props = withDefaults(defineProps<{
   throttle: number
   flaps: number
   gear: boolean
   brakes: boolean
-}>()
+  maxFlaps?: number
+  flapLabels?: string[]
+}>(), {
+  maxFlaps: 4,
+  flapLabels: () => []
+})
+
+const flapLevels = computed(() => {
+  const levels: number[] = []
+  for (let i = 0; i < props.maxFlaps; i++) {
+    levels.push(i)
+  }
+  return levels
+})
+
+const getFlapLabel = (level: number): string => {
+  if (props.flapLabels && props.flapLabels[level] !== undefined) {
+    return props.flapLabels[level]
+  }
+  return String(level)
+}
 
 const emit = defineEmits<{
   (e: 'update:throttle', value: number): void

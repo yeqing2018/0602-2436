@@ -7,6 +7,16 @@ export interface Attitude {
   yaw: number
 }
 
+export interface WeatherVisualParams {
+  fogDensity: number
+  visibility: number
+  cloudOpacity: number
+  sunIntensity: number
+  ambientIntensity: number
+  skyTint: { r: number; g: number; b: number }
+  precipitationIntensity: number
+}
+
 export class ThreeScene {
   private container: HTMLElement
   private canvas: HTMLCanvasElement | null = null
@@ -14,6 +24,12 @@ export class ThreeScene {
   private camera: THREE.PerspectiveCamera | null = null
   private renderer: THREE.WebGLRenderer | null = null
   private cockpitGroup: THREE.Group | null = null
+  private sunLight: THREE.DirectionalLight | null = null
+  private ambientLight: THREE.AmbientLight | null = null
+  private cloudMeshes: THREE.Group[] = []
+  private precipitationParticles: THREE.Points | null = null
+  private baseSkyColor = new THREE.Color(0x87ceeb)
+  private baseFogColor = new THREE.Color(0xb0e0e6)
 
   private disposed = false
 
@@ -54,21 +70,21 @@ export class ThreeScene {
       this.container.appendChild(this.canvas)
     }
 
-    const sunLight = new THREE.DirectionalLight(0xffffff, 1.2)
-    sunLight.position.set(500, 800, 300)
-    sunLight.castShadow = true
-    sunLight.shadow.mapSize.width = 2048
-    sunLight.shadow.mapSize.height = 2048
-    sunLight.shadow.camera.left = -2000
-    sunLight.shadow.camera.right = 2000
-    sunLight.shadow.camera.top = 2000
-    sunLight.shadow.camera.bottom = -2000
-    sunLight.shadow.camera.near = 0.5
-    sunLight.shadow.camera.far = 3000
-    this.scene.add(sunLight)
+    this.sunLight = new THREE.DirectionalLight(0xffffff, 1.2)
+    this.sunLight.position.set(500, 800, 300)
+    this.sunLight.castShadow = true
+    this.sunLight.shadow.mapSize.width = 2048
+    this.sunLight.shadow.mapSize.height = 2048
+    this.sunLight.shadow.camera.left = -2000
+    this.sunLight.shadow.camera.right = 2000
+    this.sunLight.shadow.camera.top = 2000
+    this.sunLight.shadow.camera.bottom = -2000
+    this.sunLight.shadow.camera.near = 0.5
+    this.sunLight.shadow.camera.far = 3000
+    this.scene.add(this.sunLight)
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5)
-    this.scene.add(ambientLight)
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.5)
+    this.scene.add(this.ambientLight)
 
     this.createEnvironment()
     this.createCockpit()
@@ -166,7 +182,7 @@ export class ThreeScene {
       const count = 3 + Math.floor(Math.random() * 3)
       for (let i = 0; i < count; i++) {
         const cloudGeo = new THREE.SphereGeometry(s * (0.5 + Math.random() * 0.5), 8, 6)
-        const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat)
+        const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat.clone())
         cloudMesh.position.set(
           (Math.random() - 0.5) * s,
           (Math.random() - 0.5) * s * 0.3,
@@ -177,6 +193,97 @@ export class ThreeScene {
       }
       cloudGroup.position.set(x, y, z)
       this.scene.add(cloudGroup)
+      this.cloudMeshes.push(cloudGroup)
+    }
+
+    this.createPrecipitation()
+  }
+
+  private createPrecipitation(): void {
+    if (!this.scene) return
+    const particleCount = 5000
+    const geometry = new THREE.BufferGeometry()
+    const positions = new Float32Array(particleCount * 3)
+    const velocities = new Float32Array(particleCount)
+    for (let i = 0; i < particleCount; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 4000
+      positions[i * 3 + 1] = Math.random() * 2000
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 4000
+      velocities[i] = 30 + Math.random() * 50
+    }
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 1))
+    const material = new THREE.PointsMaterial({
+      color: 0xaaddff,
+      size: 2,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    })
+    this.precipitationParticles = new THREE.Points(geometry, material)
+    this.scene.add(this.precipitationParticles)
+  }
+
+  updateWeather(params: Partial<WeatherVisualParams>, dt: number = 0.016): void {
+    if (!this.scene || !this.sunLight || !this.ambientLight) return
+
+    if (params.fogDensity !== undefined && this.scene.fog instanceof THREE.Fog) {
+      const fogFar = Math.max(200, 5000 * (1 - params.fogDensity))
+      const fogNear = fogFar * 0.1
+      this.scene.fog.near = fogNear
+      this.scene.fog.far = fogFar
+    }
+
+    if (params.visibility !== undefined && this.scene.fog instanceof THREE.Fog) {
+      const fogFar = Math.max(100, params.visibility * 1.5)
+      this.scene.fog.near = fogFar * 0.05
+      this.scene.fog.far = fogFar
+    }
+
+    if (params.skyTint) {
+      const tintedSky = this.baseSkyColor.clone().multiply(
+        new THREE.Color(params.skyTint.r, params.skyTint.g, params.skyTint.b)
+      )
+      this.scene.background = tintedSky
+      if (this.scene.fog instanceof THREE.Fog) {
+        const tintedFog = this.baseFogColor.clone().multiply(
+          new THREE.Color(params.skyTint.r, params.skyTint.g, params.skyTint.b)
+        )
+        this.scene.fog.color = tintedFog
+      }
+    }
+
+    if (params.sunIntensity !== undefined) {
+      this.sunLight.intensity = params.sunIntensity
+    }
+    if (params.ambientIntensity !== undefined) {
+      this.ambientLight.intensity = params.ambientIntensity
+    }
+
+    if (params.cloudOpacity !== undefined) {
+      for (const cloudGroup of this.cloudMeshes) {
+        cloudGroup.traverse((obj) => {
+          if (obj instanceof THREE.Mesh && obj.material instanceof THREE.Material) {
+            const mat = obj.material as THREE.MeshBasicMaterial
+            mat.opacity = params.cloudOpacity!
+          }
+        })
+      }
+    }
+
+    if (params.precipitationIntensity !== undefined && this.precipitationParticles) {
+      const mat = this.precipitationParticles.material as THREE.PointsMaterial
+      mat.opacity = params.precipitationIntensity * 0.8
+      if (params.precipitationIntensity > 0) {
+        const pos = this.precipitationParticles.geometry.getAttribute('position') as THREE.BufferAttribute
+        const vel = this.precipitationParticles.geometry.getAttribute('velocity') as THREE.BufferAttribute
+        for (let i = 0; i < pos.count; i++) {
+          let y = pos.getY(i) - (vel.array[i] as number) * dt
+          if (y < 0) y = 2000
+          pos.setY(i, y)
+        }
+        pos.needsUpdate = true
+      }
     }
   }
 
@@ -295,7 +402,16 @@ export class ThreeScene {
     this.scene.add(this.cockpitGroup)
   }
 
-  update(position: Vector3, attitude: Attitude): void {
+  update(
+    position: Vector3,
+    attitude: Attitude,
+    weatherParams?: {
+      fogDensity?: number
+      weatherId?: string
+      precipitation?: string
+    },
+    dt: number = 0.016
+  ): void {
     if (!this.camera || !this.cockpitGroup) return
 
     const pitchRad = (attitude.pitch * Math.PI) / 180
@@ -322,6 +438,46 @@ export class ThreeScene {
     this.cockpitGroup.rotation.y = yawRad
     this.cockpitGroup.rotation.x = pitchRad
     this.cockpitGroup.rotation.z = -rollRad
+
+    if (weatherParams) {
+      const visualParams: Partial<WeatherVisualParams> = {}
+
+      if (weatherParams.fogDensity !== undefined) {
+        visualParams.fogDensity = weatherParams.fogDensity
+      }
+
+      if (weatherParams.precipitation) {
+        const precipMap: Record<string, number> = {
+          none: 0,
+          light_rain: 0.3,
+          heavy_rain: 0.7,
+          snow: 0.5,
+          hail: 0.4,
+        }
+        visualParams.precipitationIntensity = precipMap[weatherParams.precipitation] ?? 0
+      }
+
+      if (weatherParams.weatherId) {
+        const weatherTintMap: Record<string, { sun: number; ambient: number; sky: { r: number; g: number; b: number }; cloud: number }> = {
+          clear: { sun: 1.3, ambient: 0.55, sky: { r: 1, g: 1, b: 1 }, cloud: 0.55 },
+          light_wind: { sun: 1.1, ambient: 0.5, sky: { r: 1, g: 1, b: 0.98 }, cloud: 0.6 },
+          crosswind: { sun: 1.0, ambient: 0.48, sky: { r: 0.98, g: 0.98, b: 1 }, cloud: 0.65 },
+          cloudy: { sun: 0.7, ambient: 0.55, sky: { r: 0.85, g: 0.88, b: 0.92 }, cloud: 0.85 },
+          rain: { sun: 0.4, ambient: 0.5, sky: { r: 0.65, g: 0.68, b: 0.72 }, cloud: 0.9 },
+          fog: { sun: 0.25, ambient: 0.6, sky: { r: 0.75, g: 0.76, b: 0.78 }, cloud: 0.7 },
+          icing: { sun: 0.5, ambient: 0.45, sky: { r: 0.8, g: 0.85, b: 0.95 }, cloud: 0.85 },
+          turbulence: { sun: 0.8, ambient: 0.48, sky: { r: 0.9, g: 0.88, b: 0.85 }, cloud: 0.75 },
+          storm: { sun: 0.2, ambient: 0.4, sky: { r: 0.45, g: 0.45, b: 0.5 }, cloud: 0.95 },
+        }
+        const tint = weatherTintMap[weatherParams.weatherId] || weatherTintMap.clear
+        visualParams.sunIntensity = tint.sun
+        visualParams.ambientIntensity = tint.ambient
+        visualParams.skyTint = tint.sky
+        visualParams.cloudOpacity = tint.cloud
+      }
+
+      this.updateWeather(visualParams, dt)
+    }
   }
 
   render(): void {
