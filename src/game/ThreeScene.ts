@@ -466,7 +466,7 @@ export class ThreeScene {
           rain: { sun: 0.4, ambient: 0.5, sky: { r: 0.65, g: 0.68, b: 0.72 }, cloud: 0.9 },
           fog: { sun: 0.25, ambient: 0.6, sky: { r: 0.75, g: 0.76, b: 0.78 }, cloud: 0.7 },
           icing: { sun: 0.5, ambient: 0.45, sky: { r: 0.8, g: 0.85, b: 0.95 }, cloud: 0.85 },
-          turbulence: { sun: 0.8, ambient: 0.48, sky: { r: 0.9, g: 0.88, b: 0.85 }, cloud: 0.75 },
+          clear_air_turbulence: { sun: 1.15, ambient: 0.5, sky: { r: 1, g: 0.98, b: 0.95 }, cloud: 0.5 },
           storm: { sun: 0.2, ambient: 0.4, sky: { r: 0.45, g: 0.45, b: 0.5 }, cloud: 0.95 },
         }
         const tint = weatherTintMap[weatherParams.weatherId] || weatherTintMap.clear

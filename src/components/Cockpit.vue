@@ -278,7 +278,7 @@ function gameLoop(currentTime: number) {
   )
   physicsState.value = newState
 
-  stallWarningActive.value = faultResult.systems.warnings.stallWarning && !faultResult.systems.instruments.airspeedOperational === false
+  stallWarningActive.value = faultResult.systems.warnings.stallWarning || newState.stalled
   gpwsWarningText.value = faultResult.systems.warnings.gpwsWarning || ''
   showWarningOverlay.value = stallWarningActive.value || !!gpwsWarningText.value
 
